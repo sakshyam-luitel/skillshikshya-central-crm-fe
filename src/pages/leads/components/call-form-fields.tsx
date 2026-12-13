@@ -21,11 +21,11 @@ const RECORDING_ACCEPT = "audio/*,.mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.webm";
 
 const DURATION_CHIPS = [
   { label: "30s", minutes: "0:30" },
-  { label: "1m", minutes: "1" },
-  { label: "2m", minutes: "2" },
-  { label: "5m", minutes: "5" },
-  { label: "10m", minutes: "10" },
-  { label: "15m", minutes: "15" },
+  { label: "1m", minutes: "1:00" },
+  { label: "2m", minutes: "2:00" },
+  { label: "5m", minutes: "5:00" },
+  { label: "10m", minutes: "10:00" },
+  { label: "15m", minutes: "15:00" },
 ];
 
 function sizeText(bytes: number) {
@@ -38,11 +38,13 @@ export function DurationField({
   onChange,
   label = "Duration",
   id,
+  error,
 }: {
   value: string;
   onChange: (minutes: string) => void;
   label?: string;
   id?: string;
+  error?: string;
 }) {
   const seconds = parseCallTime(value);
   return (
@@ -52,16 +54,16 @@ export function DurationField({
         id={id}
         inputMode="decimal"
         autoComplete="off"
-        placeholder="e.g. 5 or 1:30"
+        placeholder="MM:SS, e.g. 4:19"
         value={value}
-        aria-invalid={seconds == null}
+        aria-invalid={seconds == null || !!error}
         onChange={(e) => onChange(e.target.value)}
       />
-      {value.trim() && (
-        <p className={cn("-mt-1 text-xs", seconds == null ? "text-destructive" : "text-muted-foreground")}>
-          {seconds == null ? "Enter minutes, e.g. 5 or 1:30" : formatDuration(seconds)}
-        </p>
-      )}
+      <p className={cn("-mt-1 text-xs", seconds == null || error ? "text-destructive" : "text-muted-foreground")}>
+        {error ?? (seconds == null
+          ? "Enter MM:SS, MM.SS, XmYs, or seconds"
+          : `= ${seconds === 0 ? "0 sec" : formatDuration(seconds)}`)}
+      </p>
       <div className="flex flex-wrap gap-1.5">
         {DURATION_CHIPS.map((c) => (
           <Chip key={c.label} active={value === c.minutes} onClick={() => onChange(value === c.minutes ? "" : c.minutes)}>

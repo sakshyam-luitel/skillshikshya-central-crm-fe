@@ -241,6 +241,10 @@ export interface ApiLeadCall {
   outcome: string | null;
   /** Write only: the lead status picked as the outcome; it becomes the lead's status. */
   status?: number | null;
+  /** Write only: flexible call duration accepted by the backend. */
+  duration_input?: string;
+  /** Returned after charging a logged call. */
+  remaining_seconds?: number;
   notes: string | null;
   recording_url: string | null;
   /** The uploaded recording, played at calls/{id}/recording/. */

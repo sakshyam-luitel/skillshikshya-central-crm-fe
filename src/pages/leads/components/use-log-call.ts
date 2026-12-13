@@ -2,6 +2,8 @@ import type { RecordedAudio } from "@/components/voice-recorder";
 import { useAuth } from "@/context/auth";
 import { useAddCall, useUploadCallRecording } from "@/hooks/use-leads";
 import { fileSeconds } from "@/lib/audio-waveform";
+import { minutesText } from "@/lib/call-minutes";
+import { apiErrorMessage } from "@/lib/api";
 import { parseCallTime } from "@/lib/call-time";
 import { followUpIso } from "@/lib/leads-format";
 import type { ApiCallDirection } from "@/types/leads-api";
@@ -56,13 +58,16 @@ export const EMPTY_CALL: CallDraft = {
  */
 export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null } | null) {
   const { user } = useAuth();
-  const addCall = useAddCall(lead?.apiId);
+  const addCall = useAddCall(
+    lead?.apiId,
+    (_payload, result) =>
+      `Call logged · Balance: ${minutesText(result.remaining_seconds)}`,
+  );
   const uploadRecording = useUploadCallRecording(lead?.apiId);
 
   async function log(call: CallDraft): Promise<boolean> {
     if (lead?.apiId == null) return false;
-    const seconds = parseCallTime(call.duration);
-    if (seconds == null) return false;
+    if (parseCallTime(call.duration) == null) return false;
     let saved;
     try {
       saved = await addCall.mutateAsync({
@@ -71,14 +76,14 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null 
         direction: call.direction,
         action: call.action,
         status: call.outcome ? Number(call.outcome) : null,
-        duration_seconds: seconds,
+        duration_input: call.duration.trim() || "0",
         notes: call.notes.trim() || null,
         next_followup_at: call.nextDate ? followUpIso(call.nextDate, call.nextTime) : null,
         next_action: call.nextAction.trim() || null,
         phone_number: lead.primaryPhone ?? null,
       });
     } catch {
-      return false; // the hook shows the error
+      return false;
     }
     if (call.recording) {
       const { file, seconds: recordingSeconds } = await recordingUpload(call.recording);
@@ -89,5 +94,10 @@ export function useLogCall(lead: { apiId?: number; primaryPhone?: string | null 
     return true;
   }
 
-  return { log, saving: addCall.isPending || uploadRecording.isPending };
+  return {
+    log,
+    saving: addCall.isPending || uploadRecording.isPending,
+    error: addCall.error ? apiErrorMessage(addCall.error, "Could not log call") : undefined,
+    clearError: addCall.reset,
+  };
 }

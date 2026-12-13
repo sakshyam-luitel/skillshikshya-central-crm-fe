@@ -264,7 +264,14 @@ function LogCallForm({
             onBusyChange={setRecording}
             disabled={saving}
           />
-          <DurationField value={call.duration} onChange={(v) => set("duration", v)} />
+          <DurationField
+            value={call.duration}
+            error={logCall.error}
+            onChange={(v) => {
+              logCall.clearError();
+              set("duration", v);
+            }}
+          />
         </div>
 
         <div className="grid content-start gap-4">

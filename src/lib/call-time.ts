@@ -1,18 +1,22 @@
-/**
- * A call's length as typed, in seconds. Minutes, then seconds after a dot,
- * colon or comma; one figure after it is tens of seconds, like a clock:
- *   "5" → 5 min, "1.5" / "1:5" / "1,5" → 1 min 50 sec, "1,30" → 1 min 30 sec,
- *   "1.05" → 1 min 5 sec, ":45" → 45 sec.
- * Empty is 0. null when it can't be read (letters, or 60 seconds or more).
- */
+/** Mirrors apps.callminutes.utils.parse_duration_to_seconds for call entry. */
 export function parseCallTime(text: string): number | null {
-  const typed = text.trim();
-  if (!typed) return 0;
-  const match = /^(\d{0,3})\s*(?:[.:,]\s*(\d{0,2}))?$/.exec(typed);
-  if (!match || !/\d/.test(typed)) return null;
-  const minutes = Number(match[1] || 0);
-  const after = match[2] ?? "";
-  const seconds = after.length === 1 ? Number(after) * 10 : Number(after || 0);
-  if (seconds > 59) return null;
-  return minutes * 60 + seconds;
+  const value = text.trim().toLowerCase();
+  if (!value) return 0;
+
+  if (/^\d+:\d+$/.test(value)) {
+    const [minutes, seconds] = value.split(":").map(Number);
+    return minutes * 60 + seconds;
+  }
+  if (/^\d+:\d+:\d+$/.test(value)) {
+    const [hours, minutes, seconds] = value.split(":").map(Number);
+    return hours * 3600 + minutes * 60 + seconds;
+  }
+  if (/^\d+\.\d+$/.test(value)) {
+    const [minutes, seconds] = value.split(".");
+    return Number(minutes) * 60 + Number(seconds.slice(0, 2).padStart(2, "0"));
+  }
+  const suffixed = /^(\d*)m(\d*)s$/.exec(value);
+  if (suffixed) return Number(suffixed[1] || 0) * 60 + Number(suffixed[2] || 0);
+  if (/^\d+$/.test(value)) return Number(value);
+  return null;
 }
