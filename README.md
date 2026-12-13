@@ -35,6 +35,7 @@ Override the backend URL with `VITE_API_URL=http://other-host:8188 npm run dev`.
 docker compose up --build   # serves at http://localhost:5173
 ```
 
-The nginx inside the container proxies `/api/` to `host.docker.internal:8188`.
-When the backend joins the same compose network, change `proxy_pass` in
-`nginx.conf` to the API service name.
+The nginx inside the container proxies `/api/` and `/ws/` to the backend on the
+host by default (`host.docker.internal:8188` and `host.docker.internal:8189`).
+Override the container targets with `VITE_API_URL_DOCKER` and
+`VITE_REALTIME_URL_DOCKER`; `VITE_API_URL` remains the host-based Vite setting.

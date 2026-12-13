@@ -1,8 +1,8 @@
 # --- Frontend build + static serve ---
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm install
+RUN npm ci
 COPY . .
 RUN npm run build
 
@@ -13,5 +13,6 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 # Keeps earlier builds' /assets files (see nginx.conf).
 COPY --chmod=755 docker/keep-old-assets.sh /docker-entrypoint.d/40-keep-old-assets.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/40-keep-old-assets.sh
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

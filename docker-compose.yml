@@ -5,8 +5,9 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      # Backend base URL for the nginx /api proxy; set in .env
-      VITE_API_URL: ${VITE_API_URL:-http://host.docker.internal:8188}
+      # Container URLs are separate from Vite's host-based development URLs.
+      VITE_API_URL: ${VITE_API_URL_DOCKER:-http://host.docker.internal:8188}
+      VITE_REALTIME_URL: ${VITE_REALTIME_URL_DOCKER:-http://host.docker.internal:8189}
     ports:
       - "5173:80"
     extra_hosts:
