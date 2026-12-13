@@ -10,9 +10,10 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { DailyBarChart, type DailyDatum } from "@/components/charts";
 import { DateRange } from "@/components/date-range";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -83,6 +84,45 @@ function Kpi({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function TopCallers({
+  callers,
+  loading,
+}: {
+  callers: { caller_id: number | null; name: string; calls: number }[];
+  loading: boolean;
+}) {
+  const maxCalls = Math.max(1, ...callers.map((caller) => caller.calls));
+
+  if (loading) return <Skeleton className="h-40 w-full" />;
+  if (callers.length === 0) {
+    return <p className="text-muted-foreground grid min-h-40 place-items-center text-sm">No calls in this filter.</p>;
+  }
+
+  return (
+    <ol className="space-y-3">
+      {callers.map((caller, index) => (
+        <li key={caller.caller_id ?? "unknown"}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+            <span className="truncate">
+              <span className="text-muted-foreground mr-2 tabular-nums">{index + 1}.</span>
+              {caller.name}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">
+              {caller.calls} {caller.calls === 1 ? "call" : "calls"}
+            </span>
+          </div>
+          <div className="bg-secondary h-2 overflow-hidden rounded-full">
+            <div
+              className="bg-brand h-full rounded-full"
+              style={{ width: `${(caller.calls / maxCalls) * 100}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -244,6 +284,10 @@ export default function CallsPage() {
   const s = summary.data;
   const rows = list.data?.results ?? [];
   const count = list.data?.count ?? 0;
+  const callsPerDay: DailyDatum[] = (s?.calls_per_day ?? []).map(({ date, calls }) => ({
+    date,
+    value: calls,
+  }));
 
   return (
     <div className="space-y-6">
@@ -262,18 +306,48 @@ export default function CallsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
-          label="Calls"
+          label="Total calls"
           value={s?.calls}
-          sub={s && `${s.outbound} outbound · ${s.inbound} inbound`}
-          loading={summary.isLoading}
+          sub={s && `${s.outbound} outbound · ${s.inbound} inbound${s.whatsapp ? ` · ${s.whatsapp} WhatsApp` : ""}`}
+          loading={summary.isFetching}
         />
-        <Kpi label="Leads called" value={s?.leads} loading={summary.isLoading} />
-        <Kpi label="Talk time" value={talkTime(s?.talk_seconds)} loading={summary.isLoading} />
+        <Kpi label="Talk time" value={talkTime(s?.talk_seconds)} loading={summary.isFetching} />
         <Kpi
-          label="Average call"
-          value={s?.average_seconds ? formatDuration(s.average_seconds) : "—"}
-          loading={summary.isLoading}
+          label="Average duration"
+          value={s?.average_seconds ? formatDuration(s.average_seconds) : "0 sec"}
+          loading={summary.isFetching}
         />
+        <Kpi
+          label="Connect rate"
+          value={`${s?.connect_rate ?? 0}%`}
+          sub={`${s?.connected ?? 0} connected calls`}
+          loading={summary.isFetching}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Calls per day</CardTitle>
+            <CardDescription>Call dates use Nepal time</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {summary.isFetching ? (
+              <Skeleton className="h-52 w-full" />
+            ) : (
+              <DailyBarChart data={callsPerDay} unit={["call", "calls"]} emptyText="No calls in this filter." />
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Top callers</CardTitle>
+            <CardDescription>Ranked by number of calls</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TopCallers callers={s?.top_callers ?? []} loading={summary.isFetching} />
+          </CardContent>
+        </Card>
       </div>
 
       <div className="bg-card overflow-hidden rounded-lg border">

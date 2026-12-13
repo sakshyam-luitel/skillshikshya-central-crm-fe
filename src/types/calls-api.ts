@@ -44,6 +44,11 @@ export interface CallsSummary {
   leads: number;
   talk_seconds: number;
   average_seconds: number;
+  connected: number;
+  connect_rate: number;
   inbound: number;
   outbound: number;
+  whatsapp: number;
+  calls_per_day: { date: string; calls: number }[];
+  top_callers: { caller_id: number | null; name: string; calls: number }[];
 }
